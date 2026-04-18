@@ -1,0 +1,45 @@
+# Production-style stack: app container only. Point DB_* in .env to your existing database.
+# No migrations or seeds run on container start — schema stays unchanged.
+#
+# Build and run:
+#   docker compose build
+#   docker compose up -d
+#
+# Optional local database (does not run migrations automatically):
+#   docker compose --profile db up -d
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: invoicer:latest
+    ports:
+      - "${APP_PORT:-8080}:80"
+    env_file:
+      - .env
+    environment:
+      APP_ENV: "${APP_ENV:-production}"
+      # Avoid SQLite cache writes when DB file is read-only; override in .env if needed.
+      CACHE_STORE: "${CACHE_STORE:-file}"
+    volumes:
+      - invoicer_storage:/var/www/html/storage
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  mariadb:
+    profiles: ["db"]
+    image: mariadb:11
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: invoicer
+      MYSQL_USER: invoicer
+      MYSQL_PASSWORD: invoicer
+    ports:
+      - "3306:3306"
+    volumes:
+      - mariadb_data:/var/lib/mysql
+
+volumes:
+  invoicer_storage: {}
+  mariadb_data: {}

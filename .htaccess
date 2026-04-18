@@ -1,0 +1,7 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # Plesk: wenn das Document Root nur `httpdocs` sein darf (Projektroot = Laravel-Root),
+    # leiten alle Anfragen in das öffentliche Front-Controller-Verzeichnis weiter.
+    # Besser: In Plesk das Document Root direkt auf `httpdocs/public` setzen — dann ist diese Datei wirkungslos, wenn der Server sie nicht verarbeitet.
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
