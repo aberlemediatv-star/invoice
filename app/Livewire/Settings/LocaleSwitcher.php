@@ -21,7 +21,25 @@ class LocaleSwitcher extends Component
         }
         session(['locale' => $value]);
         auth()->user()?->update(['locale' => $value]);
-        $this->redirect(request()->header('Referer') ?: route('dashboard'), navigate: true);
+        $this->redirect($this->safeReferer(), navigate: true);
+    }
+
+    private function safeReferer(): string
+    {
+        $fallback = route('dashboard');
+        $referer = (string) request()->header('Referer', '');
+        if ($referer === '') {
+            return $fallback;
+        }
+
+        $refHost = parse_url($referer, PHP_URL_HOST);
+        $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
+
+        if ($refHost === null || $appHost === null || strcasecmp($refHost, $appHost) !== 0) {
+            return $fallback;
+        }
+
+        return $referer;
     }
 
     public function render(): View

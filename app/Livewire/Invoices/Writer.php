@@ -11,6 +11,7 @@ use App\Services\Invoices\OutgoingInvoiceWriterService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\File;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -162,6 +163,11 @@ class Writer extends Component
 
         $this->validate([
             'invoice_number' => ['required', 'string', 'max:128'],
+            'customer_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('customers', 'id')->where(fn ($q) => $q->where('company_id', $companyId)),
+            ],
             'customer_name' => ['required', 'string', 'max:255'],
             'issued_at' => ['required', 'date'],
             'due_at' => ['nullable', 'date', 'after_or_equal:issued_at'],

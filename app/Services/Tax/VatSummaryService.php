@@ -2,6 +2,7 @@
 
 namespace App\Services\Tax;
 
+use App\Enums\InvoiceDirection;
 use App\Models\Invoice;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -11,7 +12,7 @@ class VatSummaryService
     /**
      * @return array{net: float, rows: array<int, array{month:string, amount:float, count:int}>}
      */
-    public function summarizeCompanyPeriod(int $companyId, Carbon $from, Carbon $to): array
+    public function summarizeCompanyPeriod(int $companyId, Carbon $from, Carbon $to, InvoiceDirection $direction = InvoiceDirection::Eingang): array
     {
         $driver = DB::connection()->getDriverName();
         $monthExpr = $driver === 'sqlite'
@@ -21,6 +22,7 @@ class VatSummaryService
         $rows = Invoice::query()
             ->select(DB::raw("{$monthExpr} as month"), DB::raw('COALESCE(SUM(amount), 0) as amount'), DB::raw('COUNT(*) as count'))
             ->where('company_id', $companyId)
+            ->where('invoice_direction', $direction)
             ->whereNotNull('issued_at')
             ->whereBetween('issued_at', [$from->toDateString(), $to->toDateString()])
             ->groupBy('month')

@@ -14,6 +14,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use NumberFormatter;
@@ -75,8 +76,13 @@ class OutgoingInvoiceWriterService
             $xmlPath = null;
 
             $customer = $payload['customer_id']
-                ? Customer::query()->find($payload['customer_id'])
+                ? Customer::query()
+                    ->where('company_id', $company->id)
+                    ->whereKey($payload['customer_id'])
+                    ->first()
                 : null;
+
+            $payload['customer_id'] = $customer?->id;
 
             $sellerCountry = $company->country_code ?? 'DE';
             $buyerCountry = $customer?->country_code
@@ -138,7 +144,12 @@ class OutgoingInvoiceWriterService
                             $hybridPdf = $this->zugferd->buildHybridPdf($zugferdDoc, $pdfBinary);
                             Storage::disk('local')->put($pdfPath, $hybridPdf);
                             $pdfBinary = $hybridPdf;
-                        } catch (\Throwable) {
+                        } catch (\Throwable $e) {
+                            Log::warning('ZUGFeRD hybrid PDF build failed; stored PDF is not Factur-X compliant.', [
+                                'company_id' => $company->id,
+                                'invoice_number' => $payload['invoice_number'],
+                                'error' => $e->getMessage(),
+                            ]);
                         }
                     }
                 }
@@ -233,10 +244,11 @@ class OutgoingInvoiceWriterService
     {
         $groups = [];
         foreach ($lines as $line) {
-            $key = $line['tax_category'].'-'.number_format($line['tax_rate_percent'], 2);
+            $rate = round((float) $line['tax_rate_percent'], 2);
+            $key = $line['tax_category'].'-'.sprintf('%.2f', $rate);
             if (! isset($groups[$key])) {
                 $groups[$key] = [
-                    'rate' => $line['tax_rate_percent'],
+                    'rate' => $rate,
                     'category' => $line['tax_category'],
                     'base' => 0.0,
                     'amount' => 0.0,

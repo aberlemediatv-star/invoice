@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Invoice;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 
 class InvoiceXmlController extends Controller
 {
@@ -24,9 +26,16 @@ class InvoiceXmlController extends Controller
             abort(404);
         }
 
+        $base = basename($invoice->xml_path);
+        $disposition = HeaderUtils::makeDisposition(
+            HeaderUtils::DISPOSITION_INLINE,
+            $base,
+            Str::ascii($base)
+        );
+
         return response()->file($disk->path($invoice->xml_path), [
             'Content-Type' => 'application/xml',
-            'Content-Disposition' => 'inline; filename="'.basename($invoice->xml_path).'"',
+            'Content-Disposition' => $disposition,
         ]);
     }
 }

@@ -119,9 +119,12 @@ class CloudImportOAuthController extends Controller
 
     protected function authorizeConnection(Request $request, CloudImportConnection $connection): void
     {
-        abort_unless(
-            (int) $request->user()->current_company_id === (int) $connection->company_id,
-            Response::HTTP_FORBIDDEN
-        );
+        $user = $request->user();
+
+        $sameCompany = (int) $user->current_company_id === (int) $connection->company_id;
+        $ownsConnection = (int) $connection->user_id === (int) $user->id;
+        $isAdmin = (bool) $user->hasAnyRole(['admin', 'super-admin']);
+
+        abort_unless($sameCompany && ($ownsConnection || $isAdmin), Response::HTTP_FORBIDDEN);
     }
 }

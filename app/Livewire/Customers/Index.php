@@ -68,7 +68,13 @@ class Index extends Component
     public function deleteCustomer(int $id): void
     {
         $companyId = auth()->user()?->current_company_id;
-        Customer::query()->where('company_id', $companyId)->where('id', $id)->delete();
+        if (! $companyId) {
+            $this->addError('name', __('Select a company first (Companies).'));
+
+            return;
+        }
+
+        Customer::query()->where('company_id', $companyId)->whereKey($id)->delete();
         session()->flash('status', __('Customer deleted.'));
     }
 

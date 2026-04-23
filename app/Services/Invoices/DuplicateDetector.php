@@ -31,8 +31,6 @@ class DuplicateDetector
                 $collected->amount - $this->amountEpsilon,
                 $collected->amount + $this->amountEpsilon,
             ]);
-        } else {
-            $q->whereNull('amount');
         }
 
         return $q->first();

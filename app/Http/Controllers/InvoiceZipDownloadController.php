@@ -37,20 +37,21 @@ class InvoiceZipDownloadController extends Controller
             $zip = new ZipArchive;
             $tmp = tempnam(sys_get_temp_dir(), 'zip');
             if ($zip->open($tmp, ZipArchive::OVERWRITE | ZipArchive::CREATE) !== true) {
+                @unlink($tmp);
+
                 return;
             }
 
-            $manifest = "invoice_number,issued_at,amount,currency_code,pdf_path\n";
+            $csvHandle = fopen('php://temp', 'r+');
+            fputcsv($csvHandle, ['invoice_number', 'issued_at', 'amount', 'currency_code', 'pdf_path']);
             foreach ($q->orderBy('issued_at')->cursor() as $inv) {
-                $number = str_replace(['"', ','], ['""', ''], $inv->invoice_number);
-                $manifest .= sprintf(
-                    "\"%s\",%s,%s,%s,%s\n",
-                    $number,
+                fputcsv($csvHandle, [
+                    (string) $inv->invoice_number,
                     $inv->issued_at->format('Y-m-d'),
                     $inv->amount ?? '',
-                    $inv->currency_code,
-                    $inv->pdf_path ?? ''
-                );
+                    (string) $inv->currency_code,
+                    (string) ($inv->pdf_path ?? ''),
+                ]);
                 if ($inv->pdf_path && Storage::disk('local')->exists($inv->pdf_path)) {
                     $zip->addFile(
                         Storage::disk('local')->path($inv->pdf_path),
@@ -58,7 +59,9 @@ class InvoiceZipDownloadController extends Controller
                     );
                 }
             }
-            $zip->addFromString('manifest.csv', $manifest);
+            rewind($csvHandle);
+            $zip->addFromString('manifest.csv', stream_get_contents($csvHandle));
+            fclose($csvHandle);
             $zip->close();
 
             readfile($tmp);

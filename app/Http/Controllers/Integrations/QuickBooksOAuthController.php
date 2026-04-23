@@ -43,8 +43,8 @@ class QuickBooksOAuthController extends Controller
         $session = $request->session()->pull('qb_oauth');
         abort_unless(
             $session
-            && ($session['nonce'] ?? '') === $nonce
-            && ($session['company_id'] ?? 0) === $companyId,
+            && hash_equals((string) ($session['nonce'] ?? ''), $nonce)
+            && (int) ($session['company_id'] ?? 0) === $companyId,
             403,
             'Invalid OAuth state.'
         );

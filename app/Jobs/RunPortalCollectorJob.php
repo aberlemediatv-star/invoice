@@ -42,7 +42,7 @@ class RunPortalCollectorJob implements ShouldQueue
         } catch (\Throwable $e) {
             Log::error('Collector resolve failed', ['portal_id' => $portal->id, 'error' => $e->getMessage()]);
 
-            return;
+            throw $e;
         }
 
         $imported = 0;

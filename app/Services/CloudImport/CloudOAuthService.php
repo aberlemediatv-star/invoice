@@ -72,11 +72,11 @@ class CloudOAuthService
     {
         $session = Session::get('cloud_import_oauth');
 
-        if (! $session || ($session['state'] ?? '') !== $state) {
+        if (! $session || ! hash_equals((string) ($session['state'] ?? ''), $state)) {
             throw new RuntimeException('Invalid OAuth state.');
         }
 
-        if (($session['provider'] ?? '') !== $provider) {
+        if (! hash_equals((string) ($session['provider'] ?? ''), $provider)) {
             throw new RuntimeException('Provider mismatch.');
         }
 

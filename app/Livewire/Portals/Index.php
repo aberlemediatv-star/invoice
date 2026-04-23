@@ -31,7 +31,7 @@ class Index extends Component
         $this->collector_key = $keys[0] ?? 'amazon_de';
     }
 
-    public function save(): void
+    public function save(CollectorRegistry $registry): void
     {
         $companyId = auth()->user()->current_company_id;
         if (! $companyId) {
@@ -42,7 +42,7 @@ class Index extends Component
 
         $this->validate([
             'display_name' => ['required', 'string', 'max:255'],
-            'collector_key' => ['required', 'string', 'max:64'],
+            'collector_key' => ['required', 'string', 'max:64', Rule::in(array_keys($registry->all()))],
             'invoice_direction' => ['required', Rule::enum(InvoiceDirection::class)],
             'cred_email' => ['nullable', 'string', 'max:255'],
             'cred_password' => ['nullable', 'string', 'max:255'],

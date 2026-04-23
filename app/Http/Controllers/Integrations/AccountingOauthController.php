@@ -122,7 +122,7 @@ class AccountingOauthController extends Controller
         $session = $request->session()->pull($driver->sessionKey());
         abort_unless(
             $session
-            && ($session['nonce'] ?? '') === $nonce
+            && hash_equals((string) ($session['nonce'] ?? ''), $nonce)
             && (int) ($session['company_id'] ?? 0) === $companyId,
             403,
             'Invalid OAuth state.'

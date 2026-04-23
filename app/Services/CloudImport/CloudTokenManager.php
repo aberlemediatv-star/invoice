@@ -17,11 +17,7 @@ class CloudTokenManager
         }
 
         if (! $connection->refresh_token) {
-            return;
-        }
-
-        if ($expires === null) {
-            return;
+            throw new RuntimeException('Cloud connection access token is expired/unknown and no refresh token is stored; reconnect required.');
         }
 
         $provider = $connection->provider;

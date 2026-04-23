@@ -69,7 +69,7 @@ class EInvoiceAnalyzer
 
             $grandTotal = $duePayable = $lineTotal = $chargeTotal = $allowanceTotal = $taxBasis = $taxTotal = $rounding = $prepaid = null;
             $reader->getDocumentSummation($grandTotal, $duePayable, $lineTotal, $chargeTotal, $allowanceTotal, $taxBasis, $taxTotal, $rounding, $prepaid);
-            $amount = $duePayable ?? $grandTotal;
+            $amount = $grandTotal ?? $duePayable;
 
             return $this->normalizeResultCurrency(new EInvoiceAnalysisResult(
                 recognized: true,
@@ -141,7 +141,7 @@ class EInvoiceAnalyzer
 
         $grandTotal = $duePayable = $lineTotal = $chargeTotal = $allowanceTotal = $taxBasis = $taxTotal = $rounding = $prepaid = null;
         $reader->getDocumentSummation($grandTotal, $duePayable, $lineTotal, $chargeTotal, $allowanceTotal, $taxBasis, $taxTotal, $rounding, $prepaid);
-        $amount = $duePayable ?? $grandTotal;
+        $amount = $grandTotal ?? $duePayable;
 
         return $this->normalizeResultCurrency(new EInvoiceAnalysisResult(
             recognized: true,

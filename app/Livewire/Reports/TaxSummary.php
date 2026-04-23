@@ -51,6 +51,8 @@ class TaxSummary extends Component
             $from = Carbon::parse($this->from)->startOfDay();
             $to = Carbon::parse($this->to)->endOfDay();
         } catch (\Throwable) {
+            $this->addError('from', __('Enter a valid date range.'));
+
             return view('livewire.reports.tax-summary', ['summary' => $empty]);
         }
 

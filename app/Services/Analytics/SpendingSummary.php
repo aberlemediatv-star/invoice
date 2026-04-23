@@ -2,6 +2,7 @@
 
 namespace App\Services\Analytics;
 
+use App\Enums\InvoiceDirection;
 use App\Models\Invoice;
 use Illuminate\Support\Facades\DB;
 
@@ -22,6 +23,7 @@ class SpendingSummary
         return Invoice::query()
             ->select(DB::raw("{$monthExpr} as month"), DB::raw('COALESCE(SUM(amount), 0) as total'), DB::raw('COUNT(*) as count'))
             ->where('company_id', $companyId)
+            ->where('invoice_direction', InvoiceDirection::Eingang)
             ->whereNotNull('issued_at')
             ->whereYear('issued_at', $year)
             ->groupBy('month')
@@ -43,6 +45,7 @@ class SpendingSummary
         return Invoice::query()
             ->select('supplier_name as supplier', DB::raw('COALESCE(SUM(amount), 0) as total'), DB::raw('COUNT(*) as count'))
             ->where('company_id', $companyId)
+            ->where('invoice_direction', InvoiceDirection::Eingang)
             ->whereNotNull('supplier_name')
             ->whereNotNull('issued_at')
             ->when($year, fn ($q) => $q->whereYear('issued_at', $year))
